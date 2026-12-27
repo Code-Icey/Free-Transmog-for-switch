@@ -1,0 +1,55 @@
+MHGU 自由幻化 Free Transmog v1.11.0 · yuzu / Forge 兼容补丁
+============================================================
+
+适用环境
+- yuzu 1734
+- MHGU 1.4.0（Title ID 0100770008DD8000）
+- 标准 Forge 2.0.0（Fexty 上游版）
+
+问题与修复
+原版 v1.11.0-Recomp 的 free_transmog.nro 使用了 Recomp Forge 环境提供的
+几个符号，而标准 Forge 2.0.0 没有导出它们：
+
+- 原版导入 realloc（Forge 2.0.0 只导出 malloc/free 等）；
+- 原版导入 nnosLockMutex、nnosUnlockMutex（Recomp 环境提供，标准 Forge
+  没有导出）。
+
+本补丁用上游 v1.11.0 源码重新编译，并修复 yuzu / 标准 Forge 下的返回路径问题：
+- 在插件自带的 mhgu-forge 分配器中，用 malloc + 拷贝 + free 实现 realloc，
+  不再导入 realloc；
+- 把插件内部使用的互斥锁改为 Forge 2.0.0 导出的
+  forge_nnosInitializeMutex / forge_nnosLockMutex / forge_nnosUnlockMutex，
+  不再导入 nnosLockMutex / nnosUnlockMutex，也不使用自旋锁；
+- 原版 v1.11.0 的通用关闭入口 main+0x66_549c 开头是一条 PC 相对的 b 跳转
+  （mov r1,#1; b ...）。Forge 2.0.0 的 Hook 跳板会把这条跳转原样复制到 JIT 中，
+  导致从原生装备幻化页或其他管家页面返回时跳到未映射地址并卡死。本补丁在
+  安装 Hook 前解析真实跳转目标，直接以 r1=1 调用真实关闭函数，并保留本模组
+  对原生幻化页面的清理逻辑；
+- 其余功能、存档格式、界面和原生幻化逻辑与 v1.11.0 相同。
+
+文件清单
+- romfs/nativeNX/plugins/free_transmog.nro
+  SHA-256 758695CA88F8C5E3F401A0573C29D12B2E18B99D49978291D603C2B352A91477
+- import_mhxx_models.py（原版附带工具）
+- 说明.txt（原版说明）
+
+安装方法
+1. 退出 yuzu。
+2. 备份原来的 MHGU_Free_Transmog 文件夹。
+3. 把本包中的 MHGU_Free_Transmog 文件夹解压到
+   C:\Users\<用户名>\AppData\Roaming\yuzu\load\0100770008DD8000\
+   （覆盖同名文件夹即可）。
+4. 启动 yuzu，在模组列表中启用 Forge 和本模组。
+5. 在游戏内与房间管家对话即可打开自由幻化。
+
+已验证
+- 插件在标准 Forge 2.0.0 上成功加载并初始化；
+- 存档中的 Palico / Prowler 幻化配置可正常读取；
+- 不再有 realloc / nnosLockMutex / nnosUnlockMutex 这些缺失导入；
+- 从原生装备幻化页返回、从管家其他页面返回主页面均正常，返回后界面清理
+  正常，不卡死；
+- 可与崛起风格太刀同时启用。
+
+注意事项
+- 请保留原模组说明中的卸载步骤：移除模组前先在游戏内还原原生幻化。
+- 本包只替换兼容性 NRO，不包含或修改游戏存档、ARC 外观资源。
