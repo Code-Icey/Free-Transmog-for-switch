@@ -8,8 +8,8 @@
 
 前往本仓库的 [Releases](../../releases/latest) 下载：
 
-- **Free Transmog_for_switch.zip**（兼容补丁完整文件夹）
-- `Free Transmog_for_switch.zip.sha256`（校验值）
+- **Free.Transmog_for_switch.zip**（兼容补丁完整文件夹；GitHub 附件名会把空格显示为点）
+- `Free.Transmog_for_switch.zip.sha256`（校验值）
 
 ZIP SHA-256：
 
